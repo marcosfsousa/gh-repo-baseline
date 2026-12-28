@@ -1,8 +1,4 @@
-# One job per layer that can break, so a red check names the layer.
-# A job's `name:` is what the branch ruleset matches, by string. Renaming one
-# means changing .github/rulesets/main.json and the live ruleset with it;
-# tests/test_required_checks.py fails until the file agrees.
-# No secrets: a run without keys proves that the tests stay offline.
+# No secrets here: a run without keys proves that the tests stay offline.
 name: CI
 
 on:
@@ -19,6 +15,7 @@ concurrency:
 permissions:
   contents: read
 
+# Each job name is a required check. Renaming one breaks merging, see D2.
 jobs:
   lint:
     name: Lint

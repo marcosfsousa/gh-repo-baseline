@@ -1,3 +1,2 @@
-# LF everywhere, on every platform. A file that must keep CRLF needs its own
-# `-text` line below this one, because later lines win.
+# A file that must keep CRLF needs its own `-text` line below this one.
 * text=auto eol=lf

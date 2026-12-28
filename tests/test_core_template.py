@@ -83,6 +83,10 @@ ONE_CHECK = "test_every_job_reports_one_check_under_its_own_name"
 EVERY_PR = "test_ci_reports_on_every_pull_request"
 PROTECTED = "test_the_ruleset_protects_main"
 SHORT = "test_the_agent_file_stays_short"
+SCRIPT = "scripts/check_data_files.py"
+EDIT_THESE = "# Edit these two for the project.\n"
+MAIN = "def main() -> int:\n"
+ONE_LINE = "test_a_comment_is_one_line"
 PR_TRIGGER = "  pull_request:\n    branches: [main]\n"
 
 MUTATIONS = {
@@ -101,6 +105,16 @@ MUTATIONS = {
     ),
     "agent-file-gains-lines": (("CLAUDE.md", "## Commands", "\n" * 40 + "## Commands"), SHORT),
     "agent-file-gains-long-lines": (("CLAUDE.md", "## Commands", "x" * 4000), SHORT),
+    "comment-grows-a-second-line": (
+        (SCRIPT, EDIT_THESE, EDIT_THESE + "# They came from an earlier project.\n"), ONE_LINE),
+    "docstring-turns-into-prose": (
+        (SCRIPT, MAIN, MAIN + '    """Report files.\n\n    Because of this.\n    """\n'),
+        "test_a_docstring_is_one_line_and_a_module_may_add_usage"),
+    "pointer-to-no-decision": (
+        (SCRIPT, EDIT_THESE, "# Edit these two, see D99.\n"),
+        "test_a_pointer_names_a_decision_that_exists"),
+    "todo-without-an-issue": (
+        (SCRIPT, EDIT_THESE, "# TODO: edit these two.\n"), "test_a_todo_names_an_issue"),
 }
 
 

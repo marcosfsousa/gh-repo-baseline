@@ -14,6 +14,16 @@ One or two sentences: what this does, for whom, and what it must never get wrong
 - Branch from `main` and open a pull request. The owner merges.
 - Record a decision in `docs/decisions.md` when it had a real alternative.
 
+## Comments
+
+Code says what, `docs/decisions.md` says why. `tests/test_comments.py` checks length, pointers and TODOs in Python files; the rest is review.
+
+- A comment is one line, about the code right after it, and only for what the code can't show. A function's docstring is one line; skip it if the name says enough.
+- Reasoning goes in `docs/decisions.md`. Where an edit could undo something deliberate, point there: `# Order matters, see D2.`
+- A TODO names an issue: `# TODO #12: ...`
+- No history, status or commented-out code.
+- Leave existing comments alone unless your change makes them wrong.
+
 ## Commands
 
 ```bash
