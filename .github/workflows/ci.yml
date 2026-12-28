@@ -8,8 +8,8 @@
 # unprotecting itself.
 #
 # No secrets, and here that is structural rather than a discipline: nothing in
-# the pytest suite touches the network. The one step that does, the fresh copy of
-# templates/core/, downloads public packages and needs no key. tests/test_bootstrap.py exercises the pure part
+# the pytest suite touches the network. The one step that does, the fresh copies of
+# templates/, downloads public packages and needs no key. tests/test_bootstrap.py exercises the pure part
 # of scripts/bootstrap-repo.py — the parser, the ruleset body, the comparison —
 # and never the `gh` wrappers. So a green run does not prove the script can
 # authenticate or that the endpoints still exist. `--dry-run` against a real repo
@@ -66,19 +66,28 @@ jobs:
       - name: Run pytest
         run: pytest -v --tb=short
 
-      # The half of templates/core/ the suite cannot reach offline: that it
-      # locks, syncs and builds as a package. A step rather than a job, so the
+      # The half of templates/core/ and templates/llm/ the suite cannot reach
+      # offline: that they lock, sync and build as a package. A step rather than a job, so the
       # required check's name does not change.
       - uses: astral-sh/setup-uv@v10.4.2
 
-      - name: A fresh copy of templates/core passes its own checks
+      - name: Fresh copies pass their own checks, core alone and with the LLM part
         run: |
+          llm="$PWD/templates/llm"
+          check() {
+            git add .
+            uv sync --locked
+            uv run python scripts/check_data_files.py
+            uv run ruff check .
+            uv run ruff format --check .
+            uv run pytest
+          }
           cp -R templates/core "$RUNNER_TEMP/project"
           cd "$RUNNER_TEMP/project"
-          git init -q && git add .
+          git init -q
           uv lock
-          uv sync --locked
-          uv run python scripts/check_data_files.py
-          uv run ruff check .
-          uv run ruff format --check .
-          uv run pytest
+          check
+          cp -R "$llm/." .
+          uv add jsonschema
+          uv add --dev import-linter
+          check

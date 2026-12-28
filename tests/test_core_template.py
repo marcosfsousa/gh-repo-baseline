@@ -1,7 +1,8 @@
 # tests/test_core_template.py
 
 """
-``templates/core/``, copied out and run as the project it is meant to become.
+``templates/core/``, copied out and run as the project it is meant to become,
+alone and with ``templates/llm/`` copied over it.
 
 Same method as ``test_guard.py``: assemble a fresh copy, check its suite passes,
 then break it and check that exactly the intended test fails. Offline, so it
@@ -11,6 +12,7 @@ runs the copy's tests and lint with this repo's own pytest and Ruff. The uv half
 """
 
 import json
+import os
 import shutil
 import subprocess
 import sys
@@ -21,21 +23,28 @@ from conftest import REPO_ROOT, TEMPLATES
 
 
 CORE = TEMPLATES / "core"
+LLM = TEMPLATES / "llm"
+LEAVE_BEHIND = shutil.ignore_patterns("__pycache__", ".venv", "uv.lock", ".*_cache")
 
 
 @pytest.fixture
 def copy(tmp_path):
     root = tmp_path / "project"
-    shutil.copytree(
-        CORE, root,
-        ignore=shutil.ignore_patterns("__pycache__", ".venv", "uv.lock", ".*_cache"),
-    )
+    shutil.copytree(CORE, root, ignore=LEAVE_BEHIND)
     return root
 
 
+@pytest.fixture
+def llm_copy(copy):
+    shutil.copytree(LLM, copy, ignore=LEAVE_BEHIND, dirs_exist_ok=True)
+    return copy
+
+
 def _run(root, *args):
+    # The copy is not installed here, so its package is found through the path.
     return subprocess.run(
         [sys.executable, "-m", *args], cwd=root, capture_output=True, text=True,
+        env={**os.environ, "PYTHONPATH": str(root / "src")},
     )
 
 
@@ -49,14 +58,15 @@ def _failed(root) -> set[str]:
     }
 
 
+@pytest.mark.parametrize("name", ["copy", "llm_copy"])
 class TestAFreshCopyIsGreen:
 
-    def test_its_suite_passes(self, copy):
-        assert _failed(copy) == set()
+    def test_its_suite_passes(self, request, name):
+        assert _failed(request.getfixturevalue(name)) == set()
 
     @pytest.mark.parametrize("args", [("check", "."), ("format", "--check", ".")])
-    def test_its_lint_passes(self, copy, args):
-        result = _run(copy, "ruff", *args)
+    def test_its_lint_passes(self, request, name, args):
+        result = _run(request.getfixturevalue(name), "ruff", *args)
         assert result.returncode == 0, result.stdout + result.stderr
 
 
@@ -98,6 +108,29 @@ MUTATIONS = {
 def test_a_broken_copy_fails_on_the_intended_test(copy, edit, must_fail):
     _replace(copy, *edit)
     assert _failed(copy) == {must_fail}
+
+
+def test_a_deterministic_module_that_imports_the_model_fails(llm_copy):
+    (llm_copy / "src" / "project_name" / "pipeline.py").write_text(
+        "from project_name import llm\n", encoding="utf-8"
+    )
+    assert _failed(llm_copy) == {"test_only_the_llm_side_reaches_the_model"}
+
+
+def test_a_changed_model_needs_a_new_recording(llm_copy):
+    _replace(llm_copy, "src/project_name/llm.py", "REPLACE-WITH-PINNED-MODEL-ID", "other")
+    failed = _failed(llm_copy)
+    assert {name.partition("[")[0] for name in failed} == {
+        "test_the_recording_belongs_to_the_request_sent_today"
+    }
+
+
+def test_the_llm_part_replaces_no_core_file():
+    def files(root):
+        return {p.relative_to(root) for p in root.rglob("*") if p.is_file()
+                and "__pycache__" not in p.parts}
+
+    assert not files(CORE) & files(LLM)
 
 
 def test_its_ruleset_is_the_one_the_script_applies(boot):

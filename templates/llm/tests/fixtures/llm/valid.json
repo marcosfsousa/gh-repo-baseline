@@ -1,0 +1,33 @@
+{
+  "synthetic": "Written by hand, not a real response. scripts/record_llm.py replaces it.",
+  "model": "REPLACE-WITH-PINNED-MODEL-ID",
+  "recorded_at": null,
+  "request": {
+    "model": "REPLACE-WITH-PINNED-MODEL-ID",
+    "temperature": 0,
+    "messages": [
+      {
+        "role": "user",
+        "content": "Label this text: hello"
+      }
+    ],
+    "schema": {
+      "type": "object",
+      "properties": {
+        "label": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "label"
+      ],
+      "additionalProperties": false
+    }
+  },
+  "request_sha256": "6a8c6773cecf6ab94153261e528db5b420019ad47f4bcc2b512de6e45b1f3158",
+  "response": {
+    "status": 200,
+    "text": "{\"label\": \"greeting\"}",
+    "finish_reason": "stop"
+  }
+}
