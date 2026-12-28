@@ -49,8 +49,8 @@ to look for it in their own history.
 Do not add issue references to this repo's own files either. Nothing here has an
 issue tracker yet.
 
-`templates/core/` is the exception on length: every line in it lands in a new
-project, so its comments are short and the argument stays in this repo.
+`templates/core/` and `templates/llm/` are the exception on length: every line
+lands in a new project, so comments there are short and the argument stays here.
 
 The comment rules in `templates/core/CLAUDE.md` are for the projects made from it.
 This repo keeps its long comments, because the single templates carry their

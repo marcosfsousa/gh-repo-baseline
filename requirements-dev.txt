@@ -8,7 +8,10 @@
 # rather than its contract, and a minor release is free to change either.
 pytest==9.1.1
 
-# What templates/core/ runs on its own files. tests/test_core_template.py runs a
-# copy of it offline, so both have to be installed here.
+# What templates/core/ and templates/llm/ run on their own files.
+# tests/test_core_template.py runs copies of them offline, so all four have to be
+# installed here.
+import-linter==2.18
+jsonschema==4.26.0
 pyyaml==6.0.5
 ruff==0.17.8
