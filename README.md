@@ -103,6 +103,9 @@ Then fill in `CLAUDE.md` and `docs/spec.md`, and put this repo's commit into the
 first entry of `docs/decisions.md`. That commit is what a later comparison starts
 from. Nothing is updated automatically.
 
+When you copy a single file whose comments say `see D2`, take that decision along
+and give it the next free number.
+
 | File | What it holds |
 |---|---|
 | `CLAUDE.md` | Agent rules and pointers, no status. `tests/test_agent_file.py` limits its size. |
@@ -110,7 +113,8 @@ from. Nothing is updated automatically.
 | `scripts/check_data_files.py`, `.githooks/` | Blocks data files outside the allowed folders, at commit and in CI. |
 | `.github/` | Two jobs, and the record of the ruleset that requires them. |
 | `tests/test_required_checks.py` | Holds the two equal. |
-| `docs/` | A spec stub and a decision log with one entry. |
+| `tests/test_comments.py` | Keeps comments to one line, checks that `see D2` names a real decision and that a TODO names an issue. |
+| `docs/` | A spec stub, and a decision log that holds the reasons the code points to. |
 
 Each file also works alone in an older repo. Two limits worth knowing: the deny
 list matches command text, so a script that opens `.env` itself gets past it, and

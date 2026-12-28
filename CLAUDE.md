@@ -52,6 +52,10 @@ issue tracker yet.
 `templates/core/` is the exception on length: every line in it lands in a new
 project, so its comments are short and the argument stays in this repo.
 
+The comment rules in `templates/core/CLAUDE.md` are for the projects made from it.
+This repo keeps its long comments, because the single templates carry their
+argument with them.
+
 ## The guard exists twice. Edit the template.
 
 `templates/tests/test_required_checks.py` is the copyable one.

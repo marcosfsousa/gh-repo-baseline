@@ -25,5 +25,5 @@ xfail_strict = true
 line-length = 100
 
 [tool.ruff.lint]
-# F includes F811: a test that redefines another's name silently replaces it.
-select = ["E", "F", "I", "UP", "B"]
+# F811, in F, catches a test that silently replaces another. ERA flags commented-out code.
+select = ["E", "F", "I", "UP", "B", "ERA"]

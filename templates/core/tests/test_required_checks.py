@@ -1,9 +1,4 @@
-"""The branch ruleset requires exactly the checks that CI reports.
-
-GitHub matches a required check by string and never verifies that it exists. A
-renamed job leaves pull requests pending, not red. This reads the committed
-record: after a change in GitHub's settings, update the file as well.
-"""
+"""The branch ruleset requires exactly the checks that CI reports, see D2."""
 
 import json
 from pathlib import Path
