@@ -1,0 +1,19 @@
+# Secrets. Commit variable names in .env.example, never values.
+.env
+.env.*
+!.env.example
+
+# Local inputs and run output
+input/
+out/
+
+# Machine-specific agent files
+.claude/settings.local.json
+CLAUDE.local.md
+
+# Python
+.venv/
+__pycache__/
+*.egg-info/
+.pytest_cache/
+.ruff_cache/

@@ -49,6 +49,9 @@ to look for it in their own history.
 Do not add issue references to this repo's own files either. Nothing here has an
 issue tracker yet.
 
+`templates/core/` is the exception on length: every line in it lands in a new
+project, so its comments are short and the argument stays in this repo.
+
 ## The guard exists twice. Edit the template.
 
 `templates/tests/test_required_checks.py` is the copyable one.
