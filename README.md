@@ -9,6 +9,7 @@ What lives here, and the split between settings and files is the point:
 |---|---|
 | `scripts/bootstrap-repo.py` + `rulesets/main.json` | Config that is **not a file** — branch protection, Dependabot toggles, repo settings. Applied through the API. |
 | `templates/core/` | A small Python project to start from: agent rules, guards, CI, tests, decision log. |
+| `templates/llm/` | Optional, copied over the core when the project calls a model. |
 | the rest of `templates/` | Single files to copy into a repo that already exists, then edit. |
 
 ## Why not a template repository
@@ -84,11 +85,14 @@ new repository, with this repo beside it (Git Bash on Windows):
 
 ```bash
 cp -R ../gh-repo-baseline/templates/core/. .
+cp -R ../gh-repo-baseline/templates/llm/. .   # only if the project calls a model
 
-# Your names, in pyproject.toml and src/.
+# Your names, in the folder and in every file that uses them.
 mv src/project_name src/my_project
-sed -i 's/project_name/my_project/; s/project-name/my-project/' pyproject.toml
+grep -rlE --exclude-dir=.git 'project[_-]name' . \
+    | xargs sed -i 's/project_name/my_project/g; s/project-name/my-project/g'
 
+uv add jsonschema && uv add --dev import-linter   # only with templates/llm
 uv lock && uv sync
 git config core.hooksPath .githooks           # once per clone
 git add . && git add --chmod=+x .githooks/pre-commit
@@ -112,7 +116,26 @@ from. Nothing is updated automatically.
 | `tests/test_required_checks.py` | Holds the two equal. |
 | `docs/` | A spec stub and a decision log with one entry. |
 
-Each file also works alone in an older repo. Two limits worth knowing: the deny
+### The LLM part
+
+| File | What it holds |
+|---|---|
+| `src/project_name/llm.py` | The one module that talks to the model. You write `send()`, the provider call. |
+| `scripts/record_llm.py`, `tests/fixtures/llm/` | Records real answers for the tests to replay, and refuses to save the key. The one shipped is written by hand and says so. |
+| `.importlinter`, `tests/test_import_boundary.py` | Fails when any other module imports the model side. |
+| `eval/` | Exact match against `ground_truth/cases.csv`, which ships empty. An eval without cases fails. |
+| `docs/eval-baseline.md` | The table the results go into. |
+
+The tests check the code around the model and run in CI. The eval measures the
+model, needs a key and stays manual. After writing `send()` and setting the model,
+run the recording script once: the tests fail until the recording matches.
+
+To add this part to a project later, copy `templates/llm/`, rename in the copied
+files, and run the two `uv add` commands.
+
+### Limits
+
+Each core file also works alone in an older repo. Two limits worth knowing: the deny
 list matches command text, so a script that opens `.env` itself gets past it, and
 its git rules cover the Bash tool, not PowerShell.
 
@@ -162,13 +185,13 @@ its own:
 
   "And no others" matters as much as the rest — a mutation that trips six tests
   means the message someone reads won't name what broke.
-- **`tests/test_core_template.py`** — copies `templates/core/`, confirms its own
-  tests and lint pass, then breaks the copy and confirms the intended test fails.
+- **`tests/test_core_template.py`** — copies `templates/core/`, alone and with
+  `templates/llm/`, confirms its own tests and lint pass, then breaks the copy and confirms the intended test fails.
 - **Both duplications held honest** — the two copies of the guard, and the two
   copies of the workflow parser.
 
 The suite is offline by construction, so no secrets are configured. One CI step
-after it does use the network: it locks and syncs a fresh copy of the core with uv. The tradeoff is explicit — a green run proves the script would send
+after it does use the network: it locks and syncs fresh copies of both templates with uv. The tradeoff is explicit — a green run proves the script would send
 the right body, not that it can authenticate. `--dry-run` against a real repo is
 the other half, and stays manual because it needs admin credentials CI should not
 have.

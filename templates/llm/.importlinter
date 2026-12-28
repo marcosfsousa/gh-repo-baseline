@@ -1,0 +1,12 @@
+# The model stays out of the deterministic code. List every module that may reach
+# it in both places. Any other module that imports one of them fails the test.
+[importlinter]
+root_package = project_name
+
+[importlinter:contract:llm-side]
+name = Only the LLM side imports the LLM side
+type = protected
+protected_modules =
+    project_name.llm
+allowed_importers =
+    project_name.llm
