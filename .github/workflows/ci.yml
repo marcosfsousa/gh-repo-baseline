@@ -8,7 +8,8 @@
 # unprotecting itself.
 #
 # No secrets, and here that is structural rather than a discipline: nothing in
-# this suite touches the network. tests/test_bootstrap.py exercises the pure part
+# the pytest suite touches the network. The one step that does, the fresh copy of
+# templates/core/, downloads public packages and needs no key. tests/test_bootstrap.py exercises the pure part
 # of scripts/bootstrap-repo.py — the parser, the ruleset body, the comparison —
 # and never the `gh` wrappers. So a green run does not prove the script can
 # authenticate or that the endpoints still exist. `--dry-run` against a real repo
@@ -64,3 +65,20 @@ jobs:
       # verdict, which is not something a function call returns.
       - name: Run pytest
         run: pytest -v --tb=short
+
+      # The half of templates/core/ the suite cannot reach offline: that it
+      # locks, syncs and builds as a package. A step rather than a job, so the
+      # required check's name does not change.
+      - uses: astral-sh/setup-uv@v10.4.2
+
+      - name: A fresh copy of templates/core passes its own checks
+        run: |
+          cp -R templates/core "$RUNNER_TEMP/project"
+          cd "$RUNNER_TEMP/project"
+          git init -q && git add .
+          uv lock
+          uv sync --locked
+          uv run python scripts/check_data_files.py
+          uv run ruff check .
+          uv run ruff format --check .
+          uv run pytest

@@ -7,3 +7,8 @@
 # count and parses pytest's `FAILED` output lines. Both are pytest's presentation
 # rather than its contract, and a minor release is free to change either.
 pytest==9.1.1
+
+# What templates/core/ runs on its own files. tests/test_core_template.py runs a
+# copy of it offline, so both have to be installed here.
+pyyaml==6.0.5
+ruff==0.17.8

@@ -3,12 +3,13 @@
 Repository configuration worth having on every repo, in a form that can be
 applied to one that already exists.
 
-Two things live here, and the split is the point:
+What lives here, and the split between settings and files is the point:
 
 | | |
 |---|---|
 | `scripts/bootstrap-repo.py` + `rulesets/main.json` | Config that is **not a file** — branch protection, Dependabot toggles, repo settings. Applied through the API. |
-| `templates/` | Files to copy in, then edit. |
+| `templates/core/` | A small Python project to start from: agent rules, guards, CI, tests, decision log. |
+| the rest of `templates/` | Single files to copy into a repo that already exists, then edit. |
 
 ## Why not a template repository
 
@@ -76,6 +77,50 @@ and it is visibility, not importance, that decides which.
 Not per-repo secrets, variables, or the Actions policy. Those are project
 decisions, not baseline.
 
+## Starting a project
+
+`templates/core/` assumes Python, uv, pytest and Ruff. From an empty clone of the
+new repository, with this repo beside it (Git Bash on Windows):
+
+```bash
+cp -R ../gh-repo-baseline/templates/core/. .
+
+# Your names, in pyproject.toml and src/.
+mv src/project_name src/my_project
+sed -i 's/project_name/my_project/; s/project-name/my-project/' pyproject.toml
+
+uv lock && uv sync
+git config core.hooksPath .githooks           # once per clone
+git add . && git add --chmod=+x .githooks/pre-commit
+uv run pytest
+git commit -m "Start from gh-repo-baseline" && git push -u origin main
+
+python ../gh-repo-baseline/scripts/bootstrap-repo.py OWNER/REPO \
+    --checks-from .github/workflows/ci.yml
+```
+
+Then fill in `CLAUDE.md` and `docs/spec.md`, and put this repo's commit into the
+first entry of `docs/decisions.md`. That commit is what a later comparison starts
+from. Nothing is updated automatically.
+
+| File | What it holds |
+|---|---|
+| `CLAUDE.md` | Agent rules and pointers, no status. `tests/test_agent_file.py` limits its size. |
+| `.claude/settings.json` | Denies force-push, `--no-verify` and `.env` access, except `.env.example`. |
+| `scripts/check_data_files.py`, `.githooks/` | Blocks data files outside the allowed folders, at commit and in CI. |
+| `.github/` | Two jobs, and the record of the ruleset that requires them. |
+| `tests/test_required_checks.py` | Holds the two equal. |
+| `docs/` | A spec stub and a decision log with one entry. |
+
+Each file also works alone in an older repo. Two limits worth knowing: the deny
+list matches command text, so a script that opens `.env` itself gets past it, and
+its git rules cover the Bash tool, not PowerShell.
+
+**Two guards, on purpose.** The core's `test_required_checks.py` is about 40 lines
+because it reads the workflow with PyYAML. The one in `templates/tests/` parses by
+hand, for a repo whose CI installs only its deploy manifest. Take the short one
+unless that is your case.
+
 ## It is applied to itself
 
 This repo runs the baseline on its own `main`: `.github/rulesets/main.json` is the
@@ -117,16 +162,18 @@ its own:
 
   "And no others" matters as much as the rest — a mutation that trips six tests
   means the message someone reads won't name what broke.
+- **`tests/test_core_template.py`** — copies `templates/core/`, confirms its own
+  tests and lint pass, then breaks the copy and confirms the intended test fails.
 - **Both duplications held honest** — the two copies of the guard, and the two
   copies of the workflow parser.
 
-Offline by construction: nothing touches the network, so no secrets are
-configured. The tradeoff is explicit — a green run proves the script would send
+The suite is offline by construction, so no secrets are configured. One CI step
+after it does use the network: it locks and syncs a fresh copy of the core with uv. The tradeoff is explicit — a green run proves the script would send
 the right body, not that it can authenticate. `--dry-run` against a real repo is
 the other half, and stays manual because it needs admin credentials CI should not
 have.
 
-## Copying the templates
+## Copying single templates
 
 ```
 templates/ci.yml                        -> .github/workflows/ci.yml

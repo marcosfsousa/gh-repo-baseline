@@ -1,0 +1,5 @@
+#!/bin/sh
+# Enable once per clone: git config core.hooksPath .githooks
+# `python` first: on Windows `python3` can be a stub that opens the Store.
+py=$(command -v python || command -v python3) || { echo "pre-commit: no python found" >&2; exit 1; }
+exec "$py" "$(git rev-parse --show-toplevel)/scripts/check_data_files.py" --staged
